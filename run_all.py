@@ -577,6 +577,7 @@ if HAS_TORCH:
         use_amp = (DEVICE == "cuda")
         scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
         history = []
+        best_f1, best_state = -1.0, None
         for ep in range(epochs):
             model.train(); run, nb = 0.0, 0
             for ids, mask, y in loader:
@@ -594,7 +595,12 @@ if HAS_TORCH:
                 vp = _batched(model, tok, val_texts)
                 rec["val_acc"] = round(accuracy_score(val_labels, vp.argmax(1)), 4)
                 rec["val_macro_f1"] = round(f1_score(val_labels, vp.argmax(1), average="macro", zero_division=0), 4)
+                if rec["val_macro_f1"] > best_f1:
+                    best_f1 = rec["val_macro_f1"]
+                    best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             history.append(rec); print(rec)
+        if best_state is not None:
+            model.load_state_dict({k: v.to(DEVICE) for k, v in best_state.items()})
         return model, tok, history
 
 # ===== CELL 36 =====
@@ -611,13 +617,13 @@ if HAS_TORCH and RUN_TRANSFORMER:
         "distilbert-base-uncased",
         sub["message"].values, sub["curr_intent"].map(cls2id).values,
         va_k["message"].values, va_k["curr_intent"].map(cls2id).values,
-        lr=5e-5, bs=32, epochs=2)
+        lr=6e-5, bs=32, epochs=6)
     TRANSFORMERS["distilbert"] = {"model": model_d, "tok": tok_d, "history": hist_d}
     torch.save(model_d.state_dict(), "mse2/distilbert_default.pt")
 
     pv = _batched(model_d, tok_d, va2["message"].values)
     pt = _batched(model_d, tok_d, te2["message"].values)
-    register_classifier("distilbert", "DistilBERT fine-tuned (default)", pv, pt)
+    register_classifier("distilbert", "DistilBERT fine-tuned (6 ep)", pv, pt)
     EMB_FUNCS["distilbert"] = lambda texts, m=model_d, t=tok_d: _batched(m, t, texts, "embed")
     print(f"DistilBERT trained + scored in {(time.time()-t0)/60:.1f} min on {DEVICE}")
 else:
@@ -784,11 +790,11 @@ print('>>> cell 50', flush=True)
 RUN_SWEEP = True       # <-- YOUR TURN: set True once you have GPU time
 
 SWEEP_GRID = [
-    # TODO(you): finalise / extend. One dict per run.
-    {"model_name": "distilbert-base-uncased",                "lr": 2e-5, "bs": 32, "epochs": 2},
-    {"model_name": "distilbert-base-uncased",                "lr": 5e-5, "bs": 32, "epochs": 2},
-    {"model_name": "sentence-transformers/all-MiniLM-L6-v2", "lr": 5e-5, "bs": 32, "epochs": 2},
-    # TODO(you): add batch-size (16 / 64) and epoch (3 / 4) variants for the better architecture
+    {"model_name": "distilbert-base-uncased",                "lr": 3e-5, "bs": 32, "epochs": 4},
+    {"model_name": "distilbert-base-uncased",                "lr": 6e-5, "bs": 32, "epochs": 6},
+    {"model_name": "distilbert-base-uncased",                "lr": 6e-5, "bs": 64, "epochs": 6},
+    {"model_name": "sentence-transformers/all-MiniLM-L6-v2", "lr": 6e-5, "bs": 32, "epochs": 6},
+    {"model_name": "roberta-base",                           "lr": 3e-5, "bs": 32, "epochs": 5},
 ]
 
 SWEEP_RESULTS = []
@@ -1083,15 +1089,37 @@ display(pct(cd_df, ["val_f1", "precision", "recall", "f1", "false_alarm_rate"]))
 print('>>> cell 70', flush=True)
 EMB_NAME = "distilbert" if "distilbert" in EMB_SCORES else "tfidf_svd"
 
-def hybrid_features(df, probs, emb_dist):
-    pred, conf = classes[probs.argmax(1)], probs.max(1)
-    nf = label_change_flags(df, pred, 1, "chained")
+def _prob_stats(probs):
+    part = np.partition(probs, -2, axis=1)
+    top1, top2 = part[:, -1], part[:, -2]
+    p = np.clip(probs, 1e-12, 1.0)
+    ent = -(p * np.log(p)).sum(1) / math.log(probs.shape[1])
+    return top1, top1 - top2, ent
+
+def hybrid_features(df, probs, emb_dist, split="val"):
+    pred = classes[probs.argmax(1)]
+    conf, margin, ent = _prob_stats(probs)
+    nf1 = label_change_flags(df, pred, 1, "chained")
+    nf2 = label_change_flags(df, pred, 2, "chained")
+    nf3 = label_change_flags(df, pred, 3, "chained")
+    nf4 = label_change_flags(df, pred, 4, "chained")
     s, _ = stale_signal(df, probs)
     has = (~np.isnan(emb_dist)).astype(float); d = np.nan_to_num(emb_dist, nan=0.0)
-    return np.c_[nf, conf, nf * conf, 1 - s, d, has, np.minimum(df["turn_idx"].values, 10) / 10]
+    cols = [nf1, nf2, nf3, nf4, conf, margin, ent, nf1 * conf, nf3 * conf, 1 - s, d, has, np.minimum(df["turn_idx"].values, 10) / 10]
+    other = "tfidf_lr_tuned" if BEST != "tfidf_lr_tuned" else ("distilbert" if "distilbert" in MODEL_PROBS else None)
+    if other and other in MODEL_PROBS:
+        po = MODEL_PROBS[other][split]
+        pred_o = classes[po.argmax(1)]
+        conf_o, margin_o, ent_o = _prob_stats(po)
+        nf1_o = label_change_flags(df, pred_o, 1, "chained")
+        nf3_o = label_change_flags(df, pred_o, 3, "chained")
+        so, _ = stale_signal(df, po)
+        cols += [nf1_o, nf3_o, conf_o, margin_o, ent_o, 1 - so, (pred == pred_o).astype(float)]
+    return np.column_stack(cols)
 
-Xv_h = hybrid_features(va2, Pv_all, EMB_SCORES[EMB_NAME]["val"]); Xt_h = hybrid_features(te2, Pt_all, EMB_SCORES[EMB_NAME]["test"])
-hgb = lambda: HistGradientBoostingClassifier(max_depth=3, max_iter=120, learning_rate=0.08, random_state=SEED)
+Xv_h = hybrid_features(va2, Pv_all, EMB_SCORES[EMB_NAME]["val"], "val")
+Xt_h = hybrid_features(te2, Pt_all, EMB_SCORES[EMB_NAME]["test"], "test")
+hgb = lambda: HistGradientBoostingClassifier(max_depth=4, max_iter=200, learning_rate=0.05, min_samples_leaf=25, l2_regularization=1.0, random_state=SEED)
 oof = cross_val_predict(hgb(), Xv_h, yv, cv=GroupKFold(5), groups=va2["dlg_key"].values, method="predict_proba")[:, 1]
 tau_h = float(best_f1_threshold(yv, oof))
 hyb = hgb().fit(Xv_h, yv)
