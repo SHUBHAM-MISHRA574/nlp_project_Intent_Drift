@@ -1,2 +1,3 @@
 model,ms_per_message
-TF-IDF + LR (tuned),0.32
+TF-IDF + LR (tuned),1.11
+"DistilBERT (cuda, batch=1)",4.52

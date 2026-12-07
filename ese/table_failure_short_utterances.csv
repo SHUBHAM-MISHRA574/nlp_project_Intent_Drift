@@ -1,3 +1,3 @@
 short (<=3 tok),n,recall_%,false_alarm_rate_%,classifier_acc_%
-False,4467.0,92.1,20.4,82.1
-True,117.0,90.0,33.3,63.2
+False,4467.0,85.0,8.2,85.9
+True,117.0,66.7,12.6,65.0

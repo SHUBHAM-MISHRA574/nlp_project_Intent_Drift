@@ -1,0 +1,6 @@
+*.pt
+*.zip
+__pycache__/
+*.pyc
+launch.log
+state.pkl

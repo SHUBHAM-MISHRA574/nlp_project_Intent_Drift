@@ -1,3 +1,3 @@
 approach,words_classified,seconds,relative_words
-Per-turn label comparator (classify current utterance only),48454,0.037,1.0
-Full re-classification (concatenate all turns so far),163367,0.089,3.37
+Per-turn label comparator (classify current utterance only),48454,0.048,1.0
+Full re-classification (concatenate all turns so far),163367,0.111,3.37

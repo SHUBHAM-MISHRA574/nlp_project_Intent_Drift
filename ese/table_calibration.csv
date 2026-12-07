@@ -1,4 +1,4 @@
 subset,n,accuracy_%,mean_confidence_%,ECE_%
-overall,4584,81.63,71.78,9.9
-natural (MultiWOZ+SGD),2159,75.13,73.0,4.14
-synthetic (CLINC+Banking),2425,87.42,70.69,16.74
+overall,4584,85.38,89.99,4.72
+natural (MultiWOZ+SGD),2159,76.75,86.97,10.3
+synthetic (CLINC+Banking),2425,93.07,92.69,1.38

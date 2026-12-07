@@ -1,0 +1,466 @@
+>>> cell 1
+Workspace ready.
+>>> cell 6
+>>> cell 7
+MultiWOZ 2.2: 5 shard(s) -> 12038 sequential turn-pairs
+SGD:          4 shard(s) -> 3261 sequential turn-pairs
+>>> cell 8
+CLINC150 intents pool: 150  |  Banking77 intents pool: 77
+Synthetic sequential pairs: 15000
+>>> cell 9
+Total sequential tuples: 30299
+  Natural:   15299  (50.5%)
+  Synthetic: 15000  (49.5%)
+  Overall drift rate: 39.2%
+  Train/Val/Test sizes: 21209/4545/4545
+>>> cell 13
+>>> cell 15
+Natural drift rate by source (%):
+source
+multiwoz    33.975743
+sgd          9.567617
+Name: drift_label, dtype: float64
+>>> cell 17
+>>> cell 19
+>>> cell 21
+>>> cell 22
+>>> cell 24
+[Baseline intent classifier: TF-IDF + LogisticRegression]
+  Test examples: 4545  |  Intent classes: 240
+  Accuracy: 74.83%   Macro-F1: 73.64%
+>>> cell 25
+[Naive drift detector: label-comparison, no threshold tuning yet]
+  Precision: 69.58%  Recall: 97.81%  F1: 81.32%
+  False-alarm rate: 27.58%
+
+These are UN-TUNED numbers on the classical baseline only - full DistilBERT/MiniLM
+fine-tuning + confidence-threshold calibration is MSE2 scope.
+>>> cell 29
+turn_idx contiguous inside every dialogue: True
+        rows  dialogues  drift_rate_%  natural_share_%
+train  21078       4207         39.29             51.3
+val     4637        902         38.19             50.0
+test    4584        902         39.88             47.1
+
+Test messages that also occur verbatim in train (%), by source:
+source
+banking77    34.14
+clinc150     20.70
+multiwoz      5.26
+sgd          20.96
+Name: seen, dtype: float64
+>>> cell 31
+240 intent classes kept | 21077 of 21078 training rows used for classification
+>>> cell 33
+LR (default) trained in 262s
+LinearSVM trained in 3s
+>>> cell 35
+device: cuda
+>>> cell 36
+{'epoch': 1, 'train_loss': 2.6337, 'val_acc': 0.7368, 'val_macro_f1': 0.6915}
+{'epoch': 2, 'train_loss': 0.7879, 'val_acc': 0.8119, 'val_macro_f1': 0.8409}
+{'epoch': 3, 'train_loss': 0.4485, 'val_acc': 0.8311, 'val_macro_f1': 0.8872}
+{'epoch': 4, 'train_loss': 0.3035, 'val_acc': 0.8378, 'val_macro_f1': 0.888}
+{'epoch': 5, 'train_loss': 0.2187, 'val_acc': 0.8436, 'val_macro_f1': 0.9011}
+{'epoch': 6, 'train_loss': 0.16, 'val_acc': 0.8417, 'val_macro_f1': 0.9013}
+DistilBERT trained + scored in 2.8 min on cuda
+>>> cell 38
+                          model                     subset     n  accuracy  macro_precision  macro_recall  macro_f1
+0     TF-IDF + LR (default C=1)                    overall  4584     73.43            81.78         66.80     69.96
+1     TF-IDF + LR (default C=1)     natural (MultiWOZ+SGD)  2159     75.08            62.42         50.91     53.18
+2     TF-IDF + LR (default C=1)  synthetic (CLINC+Banking)  2425     71.96            78.80         64.19     67.34
+3    TF-IDF + LinearSVM (C=0.5)                    overall  4584     81.78            85.17         83.59     83.01
+4    TF-IDF + LinearSVM (C=0.5)     natural (MultiWOZ+SGD)  2159     75.54            38.08         34.36     35.72
+5    TF-IDF + LinearSVM (C=0.5)  synthetic (CLINC+Banking)  2425     87.34            83.63         81.55     81.22
+6  DistilBERT fine-tuned (6 ep)                    overall  4584     85.38            91.24         90.82     90.32
+7  DistilBERT fine-tuned (6 ep)     natural (MultiWOZ+SGD)  2159     76.75            42.07         39.89     40.75
+8  DistilBERT fine-tuned (6 ep)  synthetic (CLINC+Banking)  2425     93.07            90.73         89.68     89.47
+>>> cell 40
+  ngram_range   C  val_accuracy  val_macro_f1  fit_s
+0      (1, 1)  10         76.90         81.51   74.8
+2      (1, 2)  50         75.75         80.31  140.1
+1      (1, 2)  10         75.39         79.90  143.5
+Selected: ngram_range = (1, 1) | C = 10.0
+>>> cell 41
+Tuned LR re-fitted on full train in 150s
+Validation macro-F1 per model: {'tfidf_lr_default': 0.7275, 'distilbert': 0.9013, 'tfidf_lr_tuned': 0.856}
+Classifier used for the drift detector: distilbert
+>>> cell 43
+               model     mode           detector    tau  precision  recall     f1  false_alarm_rate  missed_drift_rate
+0   tfidf_lr_default   oracle      naive (tau=0)  0.000      69.71   98.69  81.70             28.45               1.31
+1   tfidf_lr_default   oracle  gated: F1-optimal  0.020      69.74   98.58  81.69             28.37               1.42
+2   tfidf_lr_default   oracle    gated: FAR<=10%  0.324      78.13   45.35  57.39              8.42              54.65
+3   tfidf_lr_default  chained      naive (tau=0)  0.000      63.75   95.35  76.41             35.96               4.65
+4   tfidf_lr_default  chained  gated: F1-optimal  0.025      63.75   94.58  76.17             35.67               5.42
+5   tfidf_lr_default  chained    gated: FAR<=10%  0.422      71.35   34.74  46.73              9.25              65.26
+6         distilbert   oracle      naive (tau=0)  0.000      78.11   98.58  87.16             18.32               1.42
+7         distilbert   oracle  gated: F1-optimal  0.744      88.14   89.06  88.60              7.95              10.94
+8         distilbert   oracle    gated: FAR<=10%  0.699      87.18   90.37  88.75              8.82               9.63
+9         distilbert  chained      naive (tau=0)  0.000      72.65   95.46  82.51             23.84               4.54
+10        distilbert  chained  gated: F1-optimal  0.744      82.06   86.32  84.14             12.52              13.68
+11        distilbert  chained    gated: FAR<=10%  0.895      86.49   79.87  83.05              8.27              20.13
+12    tfidf_lr_tuned   oracle      naive (tau=0)  0.000      75.24   98.41  85.28             21.48               1.59
+13    tfidf_lr_tuned   oracle  gated: F1-optimal  0.098      75.47   97.59  85.11             21.04               2.41
+14    tfidf_lr_tuned   oracle    gated: FAR<=10%  0.490      85.29   80.58  82.87              9.22              19.42
+15    tfidf_lr_tuned  chained      naive (tau=0)  0.000      68.75   95.90  80.08             28.92               4.10
+16    tfidf_lr_tuned  chained  gated: F1-optimal  0.098      68.91   95.08  79.91             28.45               4.92
+17    tfidf_lr_tuned  chained    gated: FAR<=10%  0.661      82.72   66.79  73.91              9.25              33.21
+>>> cell 44
+>>> cell 46
+   window_k    tau  val_f1  test_precision  test_recall  test_f1  test_false_alarm_rate  mean_latency_turns  missed_%
+0         1  0.744   83.40           82.06        86.32    84.14                  12.52               0.039     11.16
+1         2  0.744   85.40           86.38        85.34    85.86                   8.93               0.036     12.20
+2         3  0.736   85.54           87.06        84.68    85.86                   8.35               0.035     12.91
+3         4  0.736   85.44           87.13        84.08    85.58                   8.24               0.035     13.51
+Selected primary detector: classifier=distilbert, window k=3, tau=0.736
+>>> cell 48
+distilbert: best cosine-distance cut-off on validation = 0.554
+tfidf_svd: best cosine-distance cut-off on validation = 0.766
+    embedding  cutoff  precision  recall     f1  false_alarm_rate
+18  tfidf_svd    0.10      40.77   99.93  57.91             98.74
+19  tfidf_svd    0.15      40.95   99.93  58.09             98.02
+20  tfidf_svd    0.20      41.11   99.87  58.24             97.30
+21  tfidf_svd    0.25      41.39   99.87  58.53             96.18
+22  tfidf_svd    0.30      41.75   99.80  58.88             94.69
+23  tfidf_svd    0.35      42.29   99.74  59.39             92.58
+24  tfidf_svd    0.40      42.76   99.54  59.82             90.64
+25  tfidf_svd    0.45      43.47   99.34  60.48             87.85
+26  tfidf_svd    0.50      44.06   98.88  60.96             85.38
+27  tfidf_svd    0.55      44.77   98.02  61.47             82.23
+28  tfidf_svd    0.60      45.52   96.83  61.93             78.81
+29  tfidf_svd    0.65      46.37   95.17  62.36             74.85
+30  tfidf_svd    0.70      47.47   93.52  62.97             70.40
+31  tfidf_svd    0.75      48.75   90.15  63.28             64.46
+32  tfidf_svd    0.80      50.06   86.44  63.40             58.66
+33  tfidf_svd    0.85      51.09   79.37  62.16             51.69
+34  tfidf_svd    0.90      51.28   67.72  58.36             43.77
+35  tfidf_svd    0.95      51.18   50.13  50.65             32.52
+>>> cell 50
+{'epoch': 1, 'train_loss': 3.0283}
+{'epoch': 2, 'train_loss': 1.3013}
+{'epoch': 3, 'train_loss': 0.8237}
+{'epoch': 4, 'train_loss': 0.6362}
+{'epoch': 1, 'train_loss': 2.6337}
+{'epoch': 2, 'train_loss': 0.7879}
+{'epoch': 3, 'train_loss': 0.4485}
+{'epoch': 4, 'train_loss': 0.3035}
+{'epoch': 5, 'train_loss': 0.2187}
+{'epoch': 6, 'train_loss': 0.16}
+{'epoch': 1, 'train_loss': 2.9798}
+{'epoch': 2, 'train_loss': 1.0175}
+{'epoch': 3, 'train_loss': 0.567}
+{'epoch': 4, 'train_loss': 0.3867}
+{'epoch': 5, 'train_loss': 0.2862}
+{'epoch': 6, 'train_loss': 0.2247}
+{'epoch': 1, 'train_loss': 3.2726}
+{'epoch': 2, 'train_loss': 1.4899}
+{'epoch': 3, 'train_loss': 0.9301}
+{'epoch': 4, 'train_loss': 0.6712}
+{'epoch': 5, 'train_loss': 0.5396}
+{'epoch': 6, 'train_loss': 0.4674}
+Some weights of RobertaModel were not initialized from the model checkpoint at roberta-base and are newly initialized: ['roberta.pooler.dense.bias', 'roberta.pooler.dense.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+{'epoch': 1, 'train_loss': 2.7515}
+{'epoch': 2, 'train_loss': 0.9446}
+{'epoch': 3, 'train_loss': 0.5667}
+{'epoch': 4, 'train_loss': 0.412}
+{'epoch': 5, 'train_loss': 0.3271}
+                               model_name       lr  bs  epochs  val_accuracy  val_macro_f1  ms_per_message  train_min
+4                            roberta-base  0.00003  32       5      0.848361      0.903084        9.420815   3.628234
+1                 distilbert-base-uncased  0.00006  32       6      0.841674      0.901262        5.117192   1.377930
+2                 distilbert-base-uncased  0.00006  64       6      0.837360      0.889315        5.209513   0.769061
+3  sentence-transformers/all-MiniLM-L6-v2  0.00006  32       6      0.827869      0.869621        5.587444   1.249866
+0                 distilbert-base-uncased  0.00003  32       4      0.809965      0.830530        5.484142   0.933479
+>>> cell 52
+                           model                     subset     n  accuracy  macro_precision  macro_recall  macro_f1
+0      TF-IDF + LR (default C=1)                    overall  4584     73.43            81.78         66.80     69.96
+1      TF-IDF + LR (default C=1)     natural (MultiWOZ+SGD)  2159     75.08            62.42         50.91     53.18
+2      TF-IDF + LR (default C=1)  synthetic (CLINC+Banking)  2425     71.96            78.80         64.19     67.34
+3     TF-IDF + LinearSVM (C=0.5)                    overall  4584     81.78            85.17         83.59     83.01
+4     TF-IDF + LinearSVM (C=0.5)     natural (MultiWOZ+SGD)  2159     75.54            38.08         34.36     35.72
+5     TF-IDF + LinearSVM (C=0.5)  synthetic (CLINC+Banking)  2425     87.34            83.63         81.55     81.22
+6   DistilBERT fine-tuned (6 ep)                    overall  4584     85.38            91.24         90.82     90.32
+7   DistilBERT fine-tuned (6 ep)     natural (MultiWOZ+SGD)  2159     76.75            42.07         39.89     40.75
+8   DistilBERT fine-tuned (6 ep)  synthetic (CLINC+Banking)  2425     93.07            90.73         89.68     89.47
+9            TF-IDF + LR (tuned)                    overall  4584     81.74            87.54         84.30     84.66
+10           TF-IDF + LR (tuned)     natural (MultiWOZ+SGD)  2159     75.27            51.33         44.75     46.79
+11           TF-IDF + LR (tuned)  synthetic (CLINC+Banking)  2425     87.51            84.98         81.61     81.94
+Per-intent metrics for 'distilbert' saved to mse2/per_intent_metrics.csv
+
+Weakest intents (support >= 20):
+               intent  precision  recall  f1-score  support
+0     BuyEventTickets      0.569   0.597     0.583     62.0
+3           PlayMovie      0.789   0.500     0.612     30.0
+1     FindRestaurants      0.757   0.690     0.722    126.0
+89    find_restaurant      0.687   0.760     0.722    263.0
+24         book_hotel      0.776   0.678     0.724    174.0
+26         book_train      0.764   0.696     0.728     79.0
+25    book_restaurant      0.770   0.727     0.748    161.0
+84    find_attraction      0.795   0.780     0.787    254.0
+86         find_hotel      0.805   0.778     0.791    275.0
+5   ReserveRestaurant      0.776   0.820     0.797    278.0
+91         find_train      0.778   0.914     0.841    257.0
+2       GetEventDates      0.854   0.854     0.854     48.0
+>>> cell 54
+Table A - drift detection, all test transitions
+                                                     detector                     subset     n  precision  recall     f1  false_alarm_rate  missed_drift_rate
+0   Full re-classification each turn (naive, TF-IDF+LR tuned)                    overall  4584      60.02   40.97  48.70             18.11              59.03
+1   Full re-classification each turn (naive, TF-IDF+LR tuned)     natural (MultiWOZ+SGD)  2159      48.82   41.33  44.77             16.68              58.67
+2   Full re-classification each turn (naive, TF-IDF+LR tuned)  synthetic (CLINC+Banking)  2425      67.70   40.80  50.91             19.97              59.20
+3            Label comparator, naive tau=0 [tfidf_lr_default]                    overall  4584      63.75   95.35  76.41             35.96               4.65
+4            Label comparator, naive tau=0 [tfidf_lr_default]     natural (MultiWOZ+SGD)  2159      48.29   86.83  62.06             35.79              13.17
+5            Label comparator, naive tau=0 [tfidf_lr_default]  synthetic (CLINC+Banking)  2425      73.84   99.51  84.77             36.17               0.49
+6           Label comparator, gated F1-opt [tfidf_lr_default]                    overall  4584      63.75   94.58  76.17             35.67               5.42
+7           Label comparator, gated F1-opt [tfidf_lr_default]     natural (MultiWOZ+SGD)  2159      48.29   86.83  62.06             35.79              13.17
+8           Label comparator, gated F1-opt [tfidf_lr_default]  synthetic (CLINC+Banking)  2425      73.97   98.37  84.45             35.51               1.63
+9         Label comparator, gated FAR<=10% [tfidf_lr_default]                    overall  4584      71.35   34.74  46.73              9.25              65.26
+10        Label comparator, gated FAR<=10% [tfidf_lr_default]     natural (MultiWOZ+SGD)  2159      66.04   70.00  67.96             13.86              30.00
+11        Label comparator, gated FAR<=10% [tfidf_lr_default]  synthetic (CLINC+Banking)  2425      84.65   17.51  29.01              3.26              82.49
+12                 Label comparator, naive tau=0 [distilbert]                    overall  4584      72.65   95.46  82.51             23.84               4.54
+13                 Label comparator, naive tau=0 [distilbert]     natural (MultiWOZ+SGD)  2159      49.86   86.50  63.25             33.48              13.50
+14                 Label comparator, naive tau=0 [distilbert]  synthetic (CLINC+Banking)  2425      90.08   99.84  94.71             11.28               0.16
+15                Label comparator, gated F1-opt [distilbert]                    overall  4584      82.06   86.32  84.14             12.52              13.68
+16                Label comparator, gated F1-opt [distilbert]     natural (MultiWOZ+SGD)  2159      64.17   78.50  70.61             16.87              21.50
+17                Label comparator, gated F1-opt [distilbert]  synthetic (CLINC+Banking)  2425      93.10   90.15  91.60              6.85               9.85
+18              Label comparator, gated FAR<=10% [distilbert]                    overall  4584      86.49   79.87  83.05              8.27              20.13
+19              Label comparator, gated FAR<=10% [distilbert]     natural (MultiWOZ+SGD)  2159      72.67   71.33  71.99             10.33              28.67
+20              Label comparator, gated FAR<=10% [distilbert]  synthetic (CLINC+Banking)  2425      93.90   84.04  88.70              5.60              15.96
+21             Label comparator, naive tau=0 [tfidf_lr_tuned]                    overall  4584      68.75   95.90  80.08             28.92               4.10
+22             Label comparator, naive tau=0 [tfidf_lr_tuned]     natural (MultiWOZ+SGD)  2159      47.86   87.67  61.92             36.75              12.33
+23             Label comparator, naive tau=0 [tfidf_lr_tuned]  synthetic (CLINC+Banking)  2425      84.56   99.92  91.60             18.71               0.08
+24            Label comparator, gated F1-opt [tfidf_lr_tuned]                    overall  4584      68.91   95.08  79.91             28.45               4.92
+25            Label comparator, gated F1-opt [tfidf_lr_tuned]     natural (MultiWOZ+SGD)  2159      47.95   87.67  61.99             36.63              12.33
+26            Label comparator, gated F1-opt [tfidf_lr_tuned]  synthetic (CLINC+Banking)  2425      85.05   98.70  91.37             17.79               1.30
+27          Label comparator, gated FAR<=10% [tfidf_lr_tuned]                    overall  4584      82.72   66.79  73.91              9.25              33.21
+28          Label comparator, gated FAR<=10% [tfidf_lr_tuned]     natural (MultiWOZ+SGD)  2159      69.87   70.33  70.10             11.67              29.67
+29          Label comparator, gated FAR<=10% [tfidf_lr_tuned]  synthetic (CLINC+Banking)  2425      91.63   65.07  76.10              6.10              34.93
+30                  PRIMARY: distilbert, window k=3, tau=0.74                    overall  4584      87.06   84.68  85.86              8.35              15.32
+31                  PRIMARY: distilbert, window k=3, tau=0.74     natural (MultiWOZ+SGD)  2159      72.03   74.67  73.32             11.16              25.33
+32                  PRIMARY: distilbert, window k=3, tau=0.74  synthetic (CLINC+Banking)  2425      95.16   89.58  92.28              4.68              10.42
+>>> cell 55
+Table B - label comparator vs. embedding distance (turn >= 2)
+                                        detector                     subset     n  precision  recall     f1  false_alarm_rate  missed_drift_rate
+0     Label comparator PRIMARY (distilbert, k=3)                    overall  3682      86.57   83.42  84.97              9.28              16.58
+1     Label comparator PRIMARY (distilbert, k=3)     natural (MultiWOZ+SGD)  1742      73.66   73.79  73.72             12.41              26.21
+2     Label comparator PRIMARY (distilbert, k=3)  synthetic (CLINC+Banking)  1940      94.37   88.89  91.55              5.42              11.11
+3  Embedding distance [distilbert], cut-off=0.55                    overall  3682      80.39   82.12  81.25             14.37              17.88
+4  Embedding distance [distilbert], cut-off=0.55     natural (MultiWOZ+SGD)  1742      54.39   51.17  52.73             20.17              48.83
+5  Embedding distance [distilbert], cut-off=0.55  synthetic (CLINC+Banking)  1940      93.41   99.69  96.45              7.19               0.31
+6   Embedding distance [tfidf_svd], cut-off=0.77                    overall  3682      51.11   88.56  64.81             60.77              11.44
+7   Embedding distance [tfidf_svd], cut-off=0.77     natural (MultiWOZ+SGD)  1742      34.76   91.92  50.44             81.10               8.08
+8   Embedding distance [tfidf_svd], cut-off=0.77  synthetic (CLINC+Banking)  1940      71.31   86.65  78.23             35.66              13.35
+Threshold-free ranking quality (higher is better):
+                                     detector      AP  ROC_AUC
+0  label comparator (new-intent x confidence)  0.8799   0.9214
+1      embedding cosine distance [distilbert]  0.9182   0.9280
+2       embedding cosine distance [tfidf_svd]  0.5458   0.6725
+>>> cell 57
+                                    detector                     subset  n_drift_events  detected_same_turn_%  detected_within_1_turn_%  missed_%  mean_latency_turns_(detected)
+0   Label comparator + gating (PRIMARY, k=3)                    overall            1828                84.683                    86.707    12.910                          0.035
+1  Full re-classification every turn (naive)                    overall            1828                40.974                    52.571    44.858                          0.316
+2   Label comparator + gating (PRIMARY, k=3)     natural (MultiWOZ+SGD)             600                74.667                    78.000    21.000                          0.078
+3  Full re-classification every turn (naive)     natural (MultiWOZ+SGD)             600                41.333                    52.500    41.833                          0.424
+4   Label comparator + gating (PRIMARY, k=3)  synthetic (CLINC+Banking)            1228                89.577                    90.961     8.958                          0.017
+5  Full re-classification every turn (naive)  synthetic (CLINC+Banking)            1228                40.798                    52.606    46.336                          0.259
+                                                      approach  words_classified  seconds  relative_words
+0  Per-turn label comparator (classify current utterance only)             48454    0.048            1.00
+1        Full re-classification (concatenate all turns so far)            163367    0.111            3.37
+>>> cell 59
+False alarms: 230   Missed drifts: 280   (of 1828 true drifts)
+
+False alarms where the CURRENT utterance was misclassified: 82.2%  (the rest come from a wrong REFERENCE: the previous turn was misclassified)
+Missed drifts where the classifier DID predict the new intent but gating/window suppressed it: 62.9%   |   classifier predicted a wrong intent: 37.1%
+
+Top intent pairs behind FALSE ALARMS (true intent -> predicted intent):
+          curr_intent               pred   n
+4     FindRestaurants    find_restaurant  12
+61         find_hotel    find_restaurant  11
+8   ReserveRestaurant    FindRestaurants  10
+66    find_restaurant         find_hotel  10
+71          find_taxi         find_train   9
+25         book_hotel         find_train   8
+53    find_attraction    find_restaurant   7
+23         book_hotel    find_attraction   6
+59         find_hotel    find_attraction   5
+2     FindRestaurants  ReserveRestaurant   5
+Top transitions that were MISSED (previous true intent -> new true intent):
+        prev_intent        curr_intent   n
+64       find_hotel         book_hotel  17
+0   FindRestaurants  ReserveRestaurant  15
+78       find_train         book_train  15
+62  find_attraction         find_train  10
+22  book_restaurant         find_hotel   8
+60  find_attraction    find_restaurant   6
+19       book_hotel         find_train   6
+17       book_hotel    find_attraction   6
+68  find_restaurant    book_restaurant   6
+59  find_attraction         find_hotel   5
+False-alarm rate / missed-drift rate by source:
+           false_alarm_rate_%  missed_drift_rate_%
+source                                            
+banking77                4.88                 8.99
+clinc150                 4.45                12.01
+multiwoz                11.73                24.41
+sgd                      9.94                35.29
+>>> cell 60
+>>> cell 62
+                        model  ms_per_message
+0         TF-IDF + LR (tuned)            1.11
+1  DistilBERT (cuda, batch=1)            4.52
+>>> cell 63
+Files written to mse2/ :
+   07_embedding_distance_hist.png
+   07_threshold_calibration.png
+   08_actual_confusion_matrix.png
+   08_latency.png
+   distilbert_default.pt
+   drift_threshold_results.csv
+   per_intent_metrics.csv
+   table_classifier_results.csv
+   table_compute_cost.csv
+   table_drift_latency.csv
+   table_drift_results_A.csv
+   table_drift_results_B.csv
+   table_inference_speed.csv
+   table_standard_benchmark_check.csv
+   top_confused_intent_pairs.csv
+   tuning_classical_lr.csv
+   tuning_comparison_window.csv
+   tuning_embedding_cutoff.csv
+   tuning_transformer_sweep.csv
+>>> cell 66
+ESE sections build on: distilbert | window k = 3 | tau = 0.736
+>>> cell 68
+       detector                       config  val_f1  precision  recall     f1  false_alarm_rate
+0  Page-Hinkley  {'delta': 0.05, 'lam': 0.2}   47.51      74.10   35.07  47.60              8.13
+1           DDM      {'n_min': 2, 'mult': 1}   43.48      72.37   29.38  41.79              7.44
+2   ADWIN-style                  {'c': 0.15}   46.49      61.85   35.39  45.02             14.48
+>>> cell 70
+embedding source: distilbert | hybrid threshold (OOF-val best F1) = 0.471
+                    detector                     subset     n  precision  recall     f1  false_alarm_rate  missed_drift_rate
+0  Hybrid detector (stacked)                    overall  4584      92.92   90.43  91.66              4.57               9.57
+1  Hybrid detector (stacked)     natural (MultiWOZ+SGD)  2159      82.47   74.50  78.28              6.09              25.50
+2  Hybrid detector (stacked)  synthetic (CLINC+Banking)  2425      97.49   98.21  97.85              2.59               1.79
+>>> cell 72
+                                   detector  precision  recall     f1  f1_ci_lo  f1_ci_hi  false_alarm_rate  same_turn_%  missed_% primary_minus_this_F1_CI
+0  Full re-classification each turn (naive)      60.02   40.97  48.70     46.68     50.83             18.11        40.97     44.86           [+34.8, +39.4]
+1                     Generic: Page-Hinkley      74.10   35.07  47.60     45.23     50.07              8.13        35.07     61.98           [+35.5, +40.8]
+2                              Generic: DDM      72.37   29.38  41.79     39.86     43.81              7.44        29.38     65.65           [+41.8, +46.4]
+3                      Generic: ADWIN-style      61.85   35.39  45.02     42.73     47.16             14.48        35.39     57.11           [+38.4, +43.4]
+4           Embedding distance [distilbert]      80.39   69.09  74.32     72.57     76.05             11.18        69.09     27.35            [+9.9, +13.1]
+5         Label comparator, naive (tau = 0)      72.65   95.46  82.51     80.94     84.13             23.84        95.46      3.56             [+2.1, +4.6]
+6         Label comparator + gating (k = 1)      82.06   86.32  84.14     82.66     85.61             12.52        86.32     11.16             [+1.1, +2.4]
+7          PRIMARY: gating + window (k = 3)      87.06   84.68  85.86     84.42     87.28              8.35        84.68     12.91             [+0.0, +0.0]
+8              Hybrid (stacked) - extension      92.92   90.43  91.66     90.49     92.78              4.57        90.43      8.81             [-6.8, -4.8]
+>>> cell 74
+                      subset     n  accuracy_%  mean_confidence_%  ECE_%
+0                    overall  4584       85.38              89.99   4.72
+1     natural (MultiWOZ+SGD)  2159       76.75              86.97  10.30
+2  synthetic (CLINC+Banking)  2425       93.07              92.69   1.38
+>>> cell 76
+Recall of the primary detector by drift type:
+                           recall  n_drifts
+drift_type                                 
+Banking77 (within-domain)    91.0       645
+CLINC150 (cross-domain)      88.0       583
+MultiWOZ cross-domain        69.8       318
+MultiWOZ within-domain       83.5       231
+SGD (intent change)          64.7        51
+Short vs longer utterances:
+                      n  recall_%  false_alarm_rate_%  classifier_acc_%
+short (<=3 tok)                                                        
+False            4467.0      85.0                 8.2              85.9
+True              117.0      66.7                12.6              65.0
+Error origin:
+                                                       value
+false alarms                                           230.0
+...current turn misclassified (%)                       82.2
+missed drifts                                          280.0
+...classifier predicted a wrong intent (%)              37.1
+...predicted correctly but gate/window suppressed (%)   62.9
+>>> cell 78
+False alarms whose predicted intent lies outside the dialogue's own ontology: 16.5%  (all test turns: 3.2%)
+           false_alarms  outside_own_ontology_%
+source                                         
+banking77          31.0                     9.7
+clinc150           25.0                    20.0
+multiwoz          125.0                     6.4
+sgd                49.0                    44.9
+                       decoding                     subset  precision  recall     f1  false_alarm_rate
+0        unmasked (as deployed)                    overall      87.06   84.68  85.86              8.35
+1        unmasked (as deployed)     natural (MultiWOZ+SGD)      72.03   74.67  73.32             11.16
+2        unmasked (as deployed)  synthetic (CLINC+Banking)      95.16   89.58  92.28              4.68
+3  ontology-consistent decoding                    overall      88.28   85.67  86.95              7.55
+4  ontology-consistent decoding     natural (MultiWOZ+SGD)      73.82   75.67  74.73             10.33
+5  ontology-consistent decoding  synthetic (CLINC+Banking)      95.94   90.55  93.17              3.93
+>>> cell 80
+      per-turn comparator (ours)  full re-classification  cost ratio
+turn                                                                
+1                          10.43                   10.43        1.00
+2                          10.65                   21.10        1.98
+3                          10.75                   31.88        2.97
+4                          10.47                   42.57        4.07
+5                          10.32                   52.51        5.09
+6                          11.54                   68.20        5.91
+7                          10.89                   76.94        7.06
+8                          10.10                   85.08        8.42
+9                          10.05                   94.95        9.45
+10                          9.95                  104.82       10.53
+11                         14.67                  123.44        8.42
+12                          8.00                  149.00       18.62
+>>> cell 82
+sklearn 1.2.0 | model MB: 2.8 | demo conversations: 12
+>>> cell 84
+\newcommand{\primF}{85.9}
+\newcommand{\primP}{87.1}
+\newcommand{\primR}{84.7}
+\newcommand{\primFAR}{8.3}
+\newcommand{\primSame}{84.7}
+\newcommand{\fullF}{48.7}
+\newcommand{\naiveF}{82.5}
+\newcommand{\naiveFAR}{23.8}
+\newcommand{\bestModel}{distilbert}
+\newcommand{\bestK}{3}
+\newcommand{\bestTau}{0.74}
+\newcommand{\bestAcc}{81.7}
+\newcommand{\nTest}{4,584}
+\newcommand{\nDlgTest}{902}
+\newcommand{\costRatio}{8.4}
+\newcommand{\natF}{73.3}
+\newcommand{\synF}{92.3}
+\newcommand{\natR}{74.7}
+\newcommand{\natFAR}{11.2}
+\newcommand{\hybF}{91.7}
+\newcommand{\hybP}{92.9}
+\newcommand{\hybR}{90.4}
+\newcommand{\hybFAR}{4.6}
+\newcommand{\phF}{47.6}
+\newcommand{\phR}{35.1}
+\newcommand{\ddmF}{41.8}
+\newcommand{\ddmR}{29.4}
+\newcommand{\adwinF}{45.0}
+\newcommand{\adwinR}{35.4}
+\newcommand{\embF}{74.3}
+\newcommand{\embFAR}{11.2}
+\newcommand{\fullSame}{41.0}
+\newcommand{\fullFAR}{18.1}
+\newcommand{\fullMiss}{44.9}
+\newcommand{\naiveR}{95.5}
+\newcommand{\eceAll}{4.7}
+\newcommand{\eceNat}{10.3}
+\newcommand{\recWithin}{83.5}
+\newcommand{\recCross}{69.8}
+\newcommand{\faCurrent}{82.2}
+\newcommand{\missSupp}{62.9}
+\newcommand{\ontOut}{16.5}
+\newcommand{\msLR}{1.1}
+\newcommand{\accNat}{75.3}
+\newcommand{\accSyn}{87.5}
+\newcommand{\nClasses}{240}
+\newcommand{\oracleF}{88.6}
+\newcommand{\chainedF}{84.1}
+\newcommand{\farCapR}{79.9}
+\newcommand{\farCapF}{83.0}
+\newcommand{\farCapFAR}{8.3}
+\newcommand{\ontF}{87.0}
+\newcommand{\ontFAR}{7.5}

@@ -242,9 +242,10 @@
   "yes"
  ],
  "k": 3,
- "tau": 0.11201186724242103,
- "backend": "tfidf_lr",
- "best_name": "tfidf_lr_tuned",
- "sklearn_version": "1.9.1",
- "emb_cutoff": 0.7660156331086897
+ "tau": 0.7361566424369812,
+ "backend": "transformer",
+ "best_name": "distilbert",
+ "sklearn_version": "1.2.0",
+ "emb_cutoff": 0.7660156331086896,
+ "model_name": "distilbert-base-uncased"
 }
