@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intent Drift Detector — DGX Fine-Tuned DistilBERT</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --panel-2: #1a2440;
+      --border: #263357;
+      --text: #e7ecf8;
+      --muted: #93a3c7;
+      --accent: #5b8cff;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --drift: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #162244, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.45rem; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; color: var(--text);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; font-weight: 600; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 5px; }
+    select, input[type="range"], textarea {
+      width: 100%; background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 0.9rem;
+    }
+    textarea { resize: vertical; min-height: 74px; font-family: inherit; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: var(--accent); color: #fff; border: none; border-radius: 9px;
+      padding: 9px 14px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    button.secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    button.danger { background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat .k { font-size: 0.75rem; color: var(--muted); }
+    .stat .v { font-size: 1.15rem; font-weight: 700; margin-top: 3px; }
+    .turns { display: flex; flex-direction: column; gap: 10px; }
+    .turn {
+      background: var(--panel-2); border: 1px solid var(--border); border-left: 4px solid var(--ok);
+      border-radius: 11px; padding: 12px 14px;
+    }
+    .turn.drift { border-left-color: var(--drift); background: rgba(239, 68, 68, 0.08); }
+    .turn.init { border-left-color: var(--accent); }
+    .turn-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.74rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .b-init { background: rgba(91,140,255,0.2); color: #93c5fd; }
+    .b-ok { background: rgba(34,197,94,0.18); color: #86efac; }
+    .b-drift { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .b-sup { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .msg { margin: 8px 0; font-size: 0.98rem; line-height: 1.4; }
+    .meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.8rem; color: var(--muted); }
+    .meta code { color: var(--text); background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 5px; }
+    .top3 { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { font-size: 0.76rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; }
+    .empty { color: var(--muted); text-align: center; padding: 36px 12px; border: 1px dashed var(--border); border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Multi-Turn Intent Drift Detector</h1>
+        <div class="sub">Real-time turn classification, confidence gating (&tau;), and k-turn window comparator</div>
+      </div>
+      <div class="pill"><span class="dot"></span><span id="statusPill">Loading model...</span></div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Controls &amp; Demo Replay</h2>
+
+        <label for="backendSel">Model Backend</label>
+        <select id="backendSel"></select>
+
+        <label for="ontSel">Intent Ontology (Masking)</label>
+        <select id="ontSel"></select>
+
+        <label>Window Size (k): <strong id="kVal">3</strong></label>
+        <input id="kRange" type="range" min="1" max="6" step="1" value="3" />
+
+        <label>Confidence Threshold (&tau;): <strong id="tauVal">0.74</strong></label>
+        <input id="tauRange" type="range" min="0" max="0.95" step="0.01" value="0.74" />
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;">
+
+        <label for="demoSel">Load Test Conversation (with Gold Labels)</label>
+        <select id="demoSel"></select>
+        <div class="row" style="margin-top:8px;">
+          <button id="runDemoBtn" style="flex:1;">Run Demo</button>
+          <button id="stepDemoBtn" class="secondary" style="flex:1;">Step Next Turn</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Live Conversation</h2>
+        <div class="stats">
+          <div class="stat"><div class="k">Turns</div><div class="v" id="sTurns">0</div></div>
+          <div class="stat"><div class="k">Drifts Flagged</div><div class="v" id="sDrifts">0</div></div>
+          <div class="stat"><div class="k">Active Intent</div><div class="v" id="sIntent" style="font-size:0.95rem;">—</div></div>
+          <div class="stat"><div class="k">Latency / Turn</div><div class="v" id="sLat">—</div></div>
+        </div>
+
+        <form id="chatForm" style="margin-bottom:14px;">
+          <textarea id="msgInput" placeholder="Type a user message and press Send (e.g., 'I need a cheap hotel in Cambridge' -> next turn: 'Actually book a train to London instead')"></textarea>
+          <div class="row" style="margin-top:8px;justify-content:space-between;">
+            <div class="row">
+              <button type="submit">Send Turn</button>
+              <button type="button" id="sampleBtn" class="secondary">Try Sample Switch</button>
+            </div>
+            <button type="button" id="resetBtn" class="danger">Reset</button>
+          </div>
+        </form>
+
+        <div id="turnsBox" class="turns">
+          <div class="empty">Send a turn or click <strong>Run Demo</strong> to test DistilBERT intent drift detection.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let META = null;
+    let messages = [];
+    let goldTurns = null;
+    let demoStepIdx = 0;
+
+    const el = (id) => document.getElementById(id);
+
+    async function init() {
+      const res = await fetch('/api/meta');
+      META = await res.json();
+      el('statusPill').textContent = `${META.default_backend} (${META.device}) • ${META.n_classes} intents`;
+
+      const bSel = el('backendSel');
+      META.available_backends.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b === 'transformer' ? `DistilBERT (${META.device})` : 'TF-IDF + LogisticRegression';
+        if (b === META.default_backend) opt.selected = true;
+        bSel.appendChild(opt);
+      });
+
+      const oSel = el('ontSel');
+      const allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = `All intents (${META.n_classes})`;
+      oSel.appendChild(allOpt);
+      Object.entries(META.ontologies).forEach(([name, count]) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = `${name} (${count} intents)`;
+        oSel.appendChild(opt);
+      });
+
+      el('kRange').value = META.default_k;
+      el('kVal').textContent = META.default_k;
+      el('tauRange').value = META.default_tau;
+      el('tauVal').textContent = META.default_tau;
+
+      const dSel = el('demoSel');
+      META.demos.forEach((d, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${d.source.toUpperCase()} • ${d.id} (${d.turns.length} turns)`;
+        dSel.appendChild(opt);
+      });
+    }
+
+    async function analyzeCurrent() {
+      if (!messages.length) {
+        el('sTurns').textContent = '0';
+        el('sDrifts').textContent = '0';
+        el('sIntent').textContent = '—';
+        el('sLat').textContent = '—';
+        el('turnsBox').innerHTML = '<div class="empty">Send a turn or click <strong>Run Demo</strong> to test DistilBERT intent drift detection.</div>';
+        return;
+      }
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages,
+          ontology: el('ontSel').value,
+          k: Number(el('kRange').value),
+          tau: Number(el('tauRange').value),
+          backend: el('backendSel').value
+        })
+      });
+      const data = await res.json();
+      render(data);
+    }
+
+    function render(data) {
+      const turns = data.turns;
+      const drifts = turns.filter((t) => t.drift_detected).length;
+      const last = turns[turns.length - 1];
+      el('sTurns').textContent = turns.length;
+      el('sDrifts').textContent = drifts;
+      el('sIntent').textContent = last.pred_intent;
+      el('sLat').textContent = `${data.ms_per_turn} ms`;
+
+      el('turnsBox').innerHTML = turns.map((t, i) => {
+        let cls = 'turn', badge = '<span class="badge b-ok">No Drift</span>';
+        if (i === 0) {
+          cls += ' init';
+          badge = '<span class="badge b-init">Opening Turn</span>';
+        } else if (t.drift_detected) {
+          cls += ' drift';
+          badge = '<span class="badge b-drift">Drift Detected</span>';
+        } else if (t.new_intent_flag) {
+          badge = '<span class="badge b-sup">New Intent (Gated &lt; &tau;)</span>';
+        }
+        const g = goldTurns && goldTurns[i] ? goldTurns[i] : null;
+        const goldHtml = g
+          ? `<span>Gold: <code>${g.gold_intent}</code> (${g.gold_drift ? 'DRIFT' : 'same'})</span>`
+          : '';
+        const distHtml = t.emb_distance !== null ? `<span>Emb dist: <code>${t.emb_distance}</code></span>` : '';
+        const top3 = t.top3.map((x) => `<span class="chip">${x.intent} (${(x.prob * 100).toFixed(1)}%)</span>`).join('');
+        return `
+          <div class="${cls}">
+            <div class="turn-head">
+              <strong>Turn ${i + 1}</strong>
+              ${badge}
+            </div>
+            <div class="msg">${escapeHtml(t.text)}</div>
+            <div class="meta">
+              <span>Pred: <code>${t.pred_intent}</code></span>
+              <span>Conf: <code>${(t.confidence * 100).toFixed(1)}%</code></span>
+              ${distHtml}
+              ${goldHtml}
+            </div>
+            <div class="top3">${top3}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    el('chatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const txt = el('msgInput').value.trim();
+      if (!txt) return;
+      goldTurns = null;
+      messages.push(txt);
+      el('msgInput').value = '';
+      await analyzeCurrent();
+    });
+
+    el('sampleBtn').addEventListener('click', async () => {
+      goldTurns = null;
+      messages = [
+        'I am looking for a cheap hotel in the centre of Cambridge',
+        'Does it have free wifi and parking?',
+        'Actually I also need to book a train to London King Cross tomorrow morning'
+      ];
+      el('ontSel').value = 'multiwoz';
+      await analyzeCurrent();
+    });
+
+    el('runDemoBtn').addEventListener('click', async () => {
+      const demo = META.demos[Number(el('demoSel').value)];
+      goldTurns = demo.turns;
+      messages = demo.turns.map((t) => t.text);
+      demoStepIdx = messages.length;
+      el('ontSel').value = demo.source;
+      await analyzeCurrent();
+    });
+
+    el('stepDemoBtn').addEventListener('click', async () => {
+      const demo = META.demos[Number(el('demoSel').value)];
+      if (goldTurns !== demo.turns) {
+        goldTurns = demo.turns;
+        messages = [];
+        demoStepIdx = 0;
+        el('ontSel').value = demo.source;
+      }
+      if (demoStepIdx < demo.turns.length) {
+        messages.push(demo.turns[demoStepIdx].text);
+        demoStepIdx += 1;
+        await analyzeCurrent();
+      }
+    });
+
+    el('resetBtn').addEventListener('click', () => {
+      messages = [];
+      goldTurns = null;
+      demoStepIdx = 0;
+      analyzeCurrent();
+    });
+
+    ['kRange', 'tauRange'].forEach((id) => {
+      el(id).addEventListener('input', () => {
+        el('kVal').textContent = el('kRange').value;
+        el('tauVal').textContent = Number(el('tauRange').value).toFixed(2);
+        if (messages.length) analyzeCurrent();
+      });
+    });
+    ['backendSel', 'ontSel'].forEach((id) => el(id).addEventListener('change', () => {
+      if (messages.length) analyzeCurrent();
+    }));
+
+    init();
+  </script>
+</body>
+</html>
