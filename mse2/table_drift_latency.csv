@@ -1,0 +1,7 @@
+detector,subset,n_drift_events,detected_same_turn_%,detected_within_1_turn_%,missed_%,mean_latency_turns_(detected)
+"Label comparator + gating (PRIMARY, k=3)",overall,1828,92.068,93.271,5.908,0.035
+Full re-classification every turn (naive),overall,1828,40.317,51.969,45.514,0.319
+"Label comparator + gating (PRIMARY, k=3)",natural (MultiWOZ+SGD),600,81.5,84.333,13.167,0.107
+Full re-classification every turn (naive),natural (MultiWOZ+SGD),600,39.833,51.0,43.333,0.435
+"Label comparator + gating (PRIMARY, k=3)",synthetic (CLINC+Banking),1228,97.231,97.638,2.362,0.004
+Full re-classification every turn (naive),synthetic (CLINC+Banking),1228,40.554,52.443,46.58,0.259

@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Drift detection on the test split (\%). FAR = false-alarm rate; Same-turn = true drifts flagged on the turn they occur.}
+\label{tab:master}
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrcrr}
+\hline
+Detector & P & R & F1 [95\% CI] & FAR & Same-turn \\
+\hline
+Full re-classification each turn (naive) & 59.8 & 40.3 & 48.2 [46.0, 50.2] & 18.0 & 40.3 \\
+Generic: Page-Hinkley & 68.9 & 28.7 & 40.5 [38.1, 43.0] & 8.6 & 28.7 \\
+Generic: DDM & 69.9 & 27.8 & 39.8 [37.7, 41.6] & 7.9 & 27.8 \\
+Generic: ADWIN-style & 60.9 & 28.1 & 38.4 [36.1, 40.7] & 12.0 & 28.1 \\
+Embedding distance [tfidf\_svd] & 51.1 & 74.5 & 60.6 [58.9, 62.5] & 47.3 & 74.5 \\
+Label comparator, naive (tau = 0) & 68.5 & 95.8 & 79.9 [78.2, 81.5] & 29.2 & 95.8 \\
+Label comparator + gating (k = 1) & 68.6 & 95.2 & 79.7 [78.0, 81.4] & 28.9 & 95.2 \\
+PRIMARY: gating + window (k = 3) & 74.6 & 92.1 & 82.4 [80.9, 83.9] & 20.8 & 92.1 \\
+Hybrid (stacked) - extension & 83.4 & 91.2 & 87.1 [85.8, 88.5] & 12.0 & 91.2 \\
+\hline
+\end{tabular}}
+\end{table}

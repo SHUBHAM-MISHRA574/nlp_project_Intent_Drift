@@ -1,0 +1,5 @@
+benchmark,ngram,n_train,n_test,accuracy_%
+Banking77 (standard train/test),"(1, 1)",10003,3080,89.48
+Banking77 (standard train/test),"(1, 2)",10003,3080,89.38
+CLINC150 in-scope (standard train/test),"(1, 1)",15000,4500,91.29
+CLINC150 in-scope (standard train/test),"(1, 2)",15000,4500,91.13

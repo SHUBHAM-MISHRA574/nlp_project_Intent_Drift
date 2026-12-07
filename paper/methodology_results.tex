@@ -1,0 +1,79 @@
+% Methodology and Results sections -- draft generated from the executed pipeline.
+% All numbers come from macros.tex / tab_*.tex (auto-generated). Re-run notebook cell 10.8 to refresh.
+% Items marked TODO need the GPU run (DistilBERT / MiniLM); do not submit with the TODOs in place.
+\input{macros}
+
+\section{Methodology}
+\subsection{Data and Task Formulation}
+We combine four public corpora: CLINC150~\cite{larson2019evaluation}, Banking77~\cite{casanueva2020efficient},
+MultiWOZ~2.2~\cite{budzianowski2018multiwoz} and the Schema-Guided Dialogue corpus~\cite{rastogi2020towards}.
+Every example is a turn pair $(m_t, y_{t-1}, y_t)$: the new user message, the previous intent and the current intent.
+The binary drift label is $d_t=\mathbb{1}[y_t \neq y_{t-1}]$. In MultiWOZ and SGD the drift is \emph{natural}
+(a change of the annotated active intent); for CLINC150 and Banking77 dialogues are \emph{synthetic}, built by
+concatenating utterances from different intents. The two kinds are always reported separately.
+Intents with at least five training examples are kept (\nClasses{} classes).
+
+\subsection{Leakage-Safe Split}
+Splitting individual turns places turns of one dialogue in both train and test. We therefore split
+\emph{by whole dialogue} (70/15/15, Table~\ref{tab:data}); the test set has \nDlgTest{} unseen dialogues.
+All thresholds and hyper-parameters are selected on validation data only.
+
+\subsection{Intent Classifiers}
+Baselines are TF-IDF with Logistic Regression and a linear SVM; the Logistic Regression is tuned over $n$-gram range and $C$.
+Transformer classifiers (DistilBERT~\cite{sanh2019distilbert}, MiniLM~\cite{wang2020minilm}) use a mean-pooled encoder,
+dropout and a linear head. TODO(GPU): report the final learning rate, batch size and epochs from the sweep.
+
+\subsection{Drift Detectors}
+\textbf{Primary (label comparator).} The classifier predicts $\hat y_t$ with confidence $c_t$. A drift is flagged if
+$\hat y_t$ is not among the last $k$ predicted intents and $c_t \ge \tau$ (score = new-intent flag $\times$ confidence).
+$k$ and $\tau$ are tuned on validation (selected: $k=\bestK$, $\tau=\bestTau$).
+\textbf{Embedding detector.} Cosine distance between consecutive utterance embeddings, thresholded on validation.
+\textbf{Hybrid (extension).} A gradient-boosted model stacks the flag, confidence, probability margin/entropy,
+probability of the reference intent and embedding distance.
+\textbf{Baselines from concept-drift literature.} Page--Hinkley~\cite{page1954continuous}, DDM~\cite{gama2004learning}
+and an ADWIN-style detector~\cite{bifet2007learning} on the stream of ``stale-intent'' signals, plus
+full re-classification of the whole conversation at each turn.
+
+\subsection{Evaluation Protocol}
+Classification: accuracy and macro-F1. Drift: precision, recall, F1, false-alarm rate, and detection latency in turns.
+Two modes are used: \emph{oracle} (previous intent is gold) and \emph{chained} (previous intent is the model's own
+prediction, as in a live system; the opening turn is seeded with its gold label). 95\% bootstrap intervals are computed by
+resampling dialogues. Calibration is measured by ECE with 15 bins~\cite{guo2017calibration}.
+
+\section{Results}
+\subsection{Intent Classification}
+Table~\ref{tab:clf} shows that tuning lifts the Logistic Regression accuracy to \bestAcc\% overall,
+with \accSyn\% on synthetic and \accNat\% on natural dialogues. Natural dialogue intents (e.g.\ \texttt{find\_hotel} vs.\
+\texttt{book\_hotel}) are far harder to separate than topical intents. TODO(GPU): add DistilBERT and MiniLM rows.
+\input{tab_classifier}
+
+\subsection{Drift Detection}
+Table~\ref{tab:master} compares all detectors. The primary detector reaches F1 \primF\% (precision \primP\%, recall \primR\%,
+false-alarm rate \primFAR\%), against \fullF\% for full re-classification and about 40\% for the generic detectors
+(Page--Hinkley \phF, DDM \ddmF, ADWIN-style \adwinF). The hybrid detector improves F1 to \hybF\% and cuts false alarms to \hybFAR\%.
+Natural drift is harder: F1 \natF\% (false alarms \natFAR\%) versus \synF\% on synthetic dialogues.
+The gap between oracle (\oracleF\%) and chained (\chainedF\%) F1 for the label-comparator quantifies the cost of classifier errors.
+\input{tab_master}
+
+\subsection{Window Size and Latency}
+A window of $k=3$ reduces false alarms compared with the previous-turn comparison (Table~\ref{tab:win}).
+\input{tab_window}
+The primary detector flags \primSame\% of drifts on the very turn they occur, versus \fullSame\% for full re-classification.
+
+\subsection{Compute Cost}
+Re-classifying the whole conversation costs more words per turn as the dialogue grows (Table~\ref{tab:cost}); at the turn positions measured
+the average ratio reaches \costRatio$\times$. Inference of the TF-IDF classifier takes \msLR\,ms per message (CPU).
+\input{tab_cost}
+
+\subsection{Failure Analysis and Calibration}
+\faCurrent\% of false alarms come from a misclassified current utterance; \missSupp\% of missed drifts were predicted
+correctly but suppressed by the gate or window. Recall is \recWithin\% for within-domain and \recCross\% for cross-domain MultiWOZ drifts (Table~\ref{tab:fail}).
+\ontOut\% of false alarms predict an intent outside the dialogue's own ontology, an artefact of training on four label vocabularies;
+ontology-consistent decoding raises F1 to \ontF\%. Confidence is imperfectly calibrated (ECE \eceAll\% overall, \eceNat\% on natural dialogues),
+which limits the gate.
+\input{tab_failure}
+
+\subsection{Limitations}
+Drift is a hard change of the gold active-intent label, not gradual topic drift; synthetic dialogues are artificial;
+TF-IDF+SVD is only a lexical proxy for sentence embeddings; the opening turn is seeded with gold. Results are on our own
+dialogue-grouped benchmark, so they are not directly comparable with numbers published on the standard single-dataset benchmarks.

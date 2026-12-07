@@ -1,0 +1,419 @@
+[
+ {
+  "id": "sgd::4_00122",
+  "source": "sgd",
+  "turns": [
+   {
+    "text": "yes i really like bryan adams will he be playing in portland or",
+    "gold_intent": "GetEventDates",
+    "gold_drift": 0
+   },
+   {
+    "text": "okay that sounds good",
+    "gold_intent": "GetEventDates",
+    "gold_drift": 0
+   },
+   {
+    "text": "yes i d like to get tickets",
+    "gold_intent": "BuyEventTickets",
+    "gold_drift": 1
+   },
+   {
+    "text": "i would like 3 tickets",
+    "gold_intent": "BuyEventTickets",
+    "gold_drift": 0
+   },
+   {
+    "text": "no on second thought i only want 1 ticket",
+    "gold_intent": "BuyEventTickets",
+    "gold_drift": 0
+   },
+   {
+    "text": "yes that all sounds good what time does the show start where is the theater located",
+    "gold_intent": "BuyEventTickets",
+    "gold_drift": 0
+   },
+   {
+    "text": "thanks for your help",
+    "gold_intent": "BuyEventTickets",
+    "gold_drift": 0
+   }
+  ]
+ },
+ {
+  "id": "clinc150::clinc150_synth_01452",
+  "source": "clinc150",
+  "turns": [
+   {
+    "text": "tell me a funny joke",
+    "gold_intent": "tell_joke",
+    "gold_drift": 0
+   },
+   {
+    "text": "pay my insurance bill",
+    "gold_intent": "pay_bill",
+    "gold_drift": 1
+   },
+   {
+    "text": "can i make a reservation for 2 at state bird for 6 30 please",
+    "gold_intent": "restaurant_reservation",
+    "gold_drift": 1
+   },
+   {
+    "text": "are there any open reservations at outback tonight",
+    "gold_intent": "restaurant_reservation",
+    "gold_drift": 0
+   },
+   {
+    "text": "when was my last payment",
+    "gold_intent": "payday",
+    "gold_drift": 1
+   }
+  ]
+ },
+ {
+  "id": "multiwoz::PMUL3097.json",
+  "source": "multiwoz",
+  "turns": [
+   {
+    "text": "i don t really care",
+    "gold_intent": "find_restaurant",
+    "gold_drift": 0
+   },
+   {
+    "text": "yes please four people on tuesday at 18 00",
+    "gold_intent": "book_restaurant",
+    "gold_drift": 1
+   },
+   {
+    "text": "can you tell me if you happen to have any nightclubs in town",
+    "gold_intent": "find_attraction",
+    "gold_drift": 1
+   },
+   {
+    "text": "great can i get the information about one of them",
+    "gold_intent": "find_attraction",
+    "gold_drift": 0
+   },
+   {
+    "text": "what is the postcode for that one",
+    "gold_intent": "find_attraction",
+    "gold_drift": 0
+   },
+   {
+    "text": "i also need a taxi",
+    "gold_intent": "find_taxi",
+    "gold_drift": 1
+   },
+   {
+    "text": "yes ely to cambridge please thanks",
+    "gold_intent": "find_taxi",
+    "gold_drift": 0
+   },
+   {
+    "text": "i m sorry there s someone talking here and getting me turned around i d like a taxi from the nightclub to the restaurant early enough to make my reservation",
+    "gold_intent": "find_taxi",
+    "gold_drift": 0
+   }
+  ]
+ },
+ {
+  "id": "banking77::banking77_synth_00879",
+  "source": "banking77",
+  "turns": [
+   {
+    "text": "hello my credit keeps being declined last night and again today as i try to buy something what is the status of my card",
+    "gold_intent": "declined_transfer",
+    "gold_drift": 1
+   },
+   {
+    "text": "what do i do with my decline message on a transfer",
+    "gold_intent": "declined_transfer",
+    "gold_drift": 0
+   },
+   {
+    "text": "i tried to buy something online yesterday but it kept saying declined tried again today but same thing happened what s wrong",
+    "gold_intent": "declined_transfer",
+    "gold_drift": 0
+   },
+   {
+    "text": "explain to me why a transfer would be declined",
+    "gold_intent": "declined_transfer",
+    "gold_drift": 0
+   },
+   {
+    "text": "why would you cancel my transfer",
+    "gold_intent": "declined_transfer",
+    "gold_drift": 0
+   }
+  ]
+ },
+ {
+  "id": "clinc150::clinc150_synth_00877",
+  "source": "clinc150",
+  "turns": [
+   {
+    "text": "i want to restore your factory settings",
+    "gold_intent": "reset_settings",
+    "gold_drift": 0
+   },
+   {
+    "text": "hey",
+    "gold_intent": "greeting",
+    "gold_drift": 1
+   },
+   {
+    "text": "what am i listening to right now",
+    "gold_intent": "what_song",
+    "gold_drift": 1
+   },
+   {
+    "text": "i am wanting to know what song this is",
+    "gold_intent": "what_song",
+    "gold_drift": 0
+   },
+   {
+    "text": "the song on speaker is what",
+    "gold_intent": "what_song",
+    "gold_drift": 0
+   }
+  ]
+ },
+ {
+  "id": "clinc150::clinc150_synth_01289",
+  "source": "clinc150",
+  "turns": [
+   {
+    "text": "am i scheduled for any meetings between noon and one",
+    "gold_intent": "meeting_schedule",
+    "gold_drift": 0
+   },
+   {
+    "text": "what are the ingredients in gumbo",
+    "gold_intent": "ingredients_list",
+    "gold_drift": 1
+   },
+   {
+    "text": "tell me all the things i need to buy to make pasta",
+    "gold_intent": "ingredients_list",
+    "gold_drift": 0
+   },
+   {
+    "text": "it was lovely to speak with you",
+    "gold_intent": "goodbye",
+    "gold_drift": 1
+   },
+   {
+    "text": "how many dollars can i exchange for 75 euros",
+    "gold_intent": "exchange_rate",
+    "gold_drift": 1
+   }
+  ]
+ },
+ {
+  "id": "multiwoz::PMUL3232.json",
+  "source": "multiwoz",
+  "turns": [
+   {
+    "text": "i m open to any kind of cuisine perhaps you can suggest one",
+    "gold_intent": "find_restaurant",
+    "gold_drift": 1
+   },
+   {
+    "text": "i need a place to stay that is a guesthouse with a 3 star rating in the moderate price range",
+    "gold_intent": "find_hotel",
+    "gold_drift": 1
+   },
+   {
+    "text": "i don t care i just want it for 2 people for 2 nights starting on sunday",
+    "gold_intent": "book_hotel",
+    "gold_drift": 1
+   },
+   {
+    "text": "yes please book that for me",
+    "gold_intent": "book_hotel",
+    "gold_drift": 0
+   },
+   {
+    "text": "i would also like more info on the rice boat it is a place to eat",
+    "gold_intent": "find_restaurant",
+    "gold_drift": 1
+   },
+   {
+    "text": "will you book a table for 2 at 17 00 on sunday",
+    "gold_intent": "book_restaurant",
+    "gold_drift": 1
+   },
+   {
+    "text": "yes i would like a taxi to arrive at the restaurant by 17 00 i would need the phone number and the type of car",
+    "gold_intent": "find_taxi",
+    "gold_drift": 1
+   },
+   {
+    "text": "i ll be departing from the hotel please give me the contact info and car type",
+    "gold_intent": "find_taxi",
+    "gold_drift": 0
+   }
+  ]
+ },
+ {
+  "id": "clinc150::clinc150_synth_01437",
+  "source": "clinc150",
+  "turns": [
+   {
+    "text": "how many calories are in cookies",
+    "gold_intent": "calories",
+    "gold_drift": 0
+   },
+   {
+    "text": "how much is alorie intake",
+    "gold_intent": "calories",
+    "gold_drift": 0
+   },
+   {
+    "text": "can you locate my w 2",
+    "gold_intent": "w2",
+    "gold_drift": 1
+   },
+   {
+    "text": "are you a person or artificial intelligence",
+    "gold_intent": "are_you_a_bot",
+    "gold_drift": 1
+   },
+   {
+    "text": "looking at the past month what did i spend total",
+    "gold_intent": "spending_history",
+    "gold_drift": 1
+   }
+  ]
+ },
+ {
+  "id": "clinc150::clinc150_synth_01355",
+  "source": "clinc150",
+  "turns": [
+   {
+    "text": "what are the recommended shots to get before i travel to south korea",
+    "gold_intent": "vaccines",
+    "gold_drift": 0
+   },
+   {
+    "text": "wake me up with an alarm at 6am",
+    "gold_intent": "alarm",
+    "gold_drift": 1
+   },
+   {
+    "text": "in aiken get me a rental for may 12 to may 16",
+    "gold_intent": "car_rental",
+    "gold_drift": 1
+   },
+   {
+    "text": "i need to rent an suv in charlestown for the first week in june who do you suggest",
+    "gold_intent": "car_rental",
+    "gold_drift": 0
+   },
+   {
+    "text": "siri book a car rental to the poconos today right now",
+    "gold_intent": "car_rental",
+    "gold_drift": 0
+   }
+  ]
+ },
+ {
+  "id": "banking77::banking77_synth_00607",
+  "source": "banking77",
+  "turns": [
+   {
+    "text": "can i have a mastercard",
+    "gold_intent": "visa_or_mastercard",
+    "gold_drift": 0
+   },
+   {
+    "text": "how can my friend transfer money to me",
+    "gold_intent": "receiving_money",
+    "gold_drift": 1
+   },
+   {
+    "text": "the exchange rate seems off on this transaction",
+    "gold_intent": "card_payment_wrong_exchange_rate",
+    "gold_drift": 1
+   },
+   {
+    "text": "some of my card payments look different than where i purchased products from why is that",
+    "gold_intent": "card_payment_not_recognised",
+    "gold_drift": 1
+   },
+   {
+    "text": "there were a couple of payments that i have noticed on my account with my card that i didn t make is it possible that somebody else has my card information",
+    "gold_intent": "card_payment_not_recognised",
+    "gold_drift": 0
+   }
+  ]
+ },
+ {
+  "id": "clinc150::clinc150_synth_01241",
+  "source": "clinc150",
+  "turns": [
+   {
+    "text": "please tell me if i still have a reservation at acero for susie",
+    "gold_intent": "confirm_reservation",
+    "gold_drift": 0
+   },
+   {
+    "text": "how many days before milk expire",
+    "gold_intent": "food_last",
+    "gold_drift": 1
+   },
+   {
+    "text": "yes that s correct",
+    "gold_intent": "yes",
+    "gold_drift": 1
+   },
+   {
+    "text": "can applebees take reservations",
+    "gold_intent": "accept_reservations",
+    "gold_drift": 1
+   },
+   {
+    "text": "do i need a visa for canada",
+    "gold_intent": "international_visa",
+    "gold_drift": 1
+   }
+  ]
+ },
+ {
+  "id": "multiwoz::MUL1825.json",
+  "source": "multiwoz",
+  "turns": [
+   {
+    "text": "can you look for something in the east",
+    "gold_intent": "find_attraction",
+    "gold_drift": 1
+   },
+   {
+    "text": "are they all located in the east if so i would like more information on the boat",
+    "gold_intent": "find_attraction",
+    "gold_drift": 0
+   },
+   {
+    "text": "i m looking to book a train to kings cross on wednesday to cambridge",
+    "gold_intent": "find_train",
+    "gold_drift": 1
+   },
+   {
+    "text": "i want to arrive by 12 15",
+    "gold_intent": "find_train",
+    "gold_drift": 0
+   },
+   {
+    "text": "that would be great could you book it for 7 people",
+    "gold_intent": "book_train",
+    "gold_drift": 1
+   },
+   {
+    "text": "yes actually i just need the phone number and postcode for the attraction you told me about camboats",
+    "gold_intent": "find_attraction",
+    "gold_drift": 1
+   }
+  ]
+ }
+]

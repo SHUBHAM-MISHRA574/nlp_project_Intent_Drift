@@ -1,0 +1,12 @@
+torch
+transformers>=4.40.0
+datasets
+accelerate
+scikit-learn
+numpy
+pandas
+matplotlib
+seaborn
+scipy
+joblib
+cloudpickle

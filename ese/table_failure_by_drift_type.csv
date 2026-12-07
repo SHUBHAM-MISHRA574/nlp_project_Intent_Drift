@@ -1,0 +1,6 @@
+drift_type,recall,n_drifts
+Banking77 (within-domain),97.8,645
+CLINC150 (cross-domain),96.6,583
+MultiWOZ cross-domain,77.4,318
+MultiWOZ within-domain,90.9,231
+SGD (intent change),64.7,51
